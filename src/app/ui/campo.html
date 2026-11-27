@@ -1,0 +1,206 @@
+@if (visivel()) {
+  @let c = campo();
+  @let msg = erro();
+  @switch (c.tipo) {
+    @case ('grupo') {
+      <fieldset class="grupo" [attr.aria-describedby]="c.ajuda ? id() + '-ajuda' : null">
+        <legend class="grupo__titulo">{{ c.rotulo }}</legend>
+        @if (c.ajuda) {
+          <p class="campo__ajuda" [id]="id() + '-ajuda'">{{ c.ajuda }}</p>
+        }
+        <div class="grupo__campos">
+          @for (filho of filhos(); track filho.nome) {
+            <app-campo [campo]="filho" [grupo]="ctrlGrupo()" [base]="caminho()" />
+          }
+        </div>
+      </fieldset>
+    }
+
+    @case ('lista') {
+      @let l = lista()!;
+      <fieldset class="lista" [class.com-erro]="msg" [attr.aria-describedby]="descritoPor()">
+        <legend class="grupo__titulo">
+          {{ c.rotulo }} <span class="lista__conta">({{ ctrlLista().length }}{{ l.max !== null ? ' de ' + l.max : '' }})</span>
+        </legend>
+        @if (c.ajuda) {
+          <p class="campo__ajuda" [id]="id() + '-ajuda'">{{ c.ajuda }}</p>
+        }
+        @for (item of ctrlLista().controls; track item; let i = $index) {
+          <fieldset class="item">
+            <legend class="item__titulo">{{ l.item }} {{ i + 1 }}</legend>
+            <button
+              type="button"
+              class="botao botao--fantasma botao--pequeno item__remover"
+              [attr.aria-label]="'Remover ' + l.item.toLowerCase() + ' ' + (i + 1)"
+              (click)="remover(i)"
+            >
+              <app-icone nome="remover" />
+              Remover
+            </button>
+            <div class="grupo__campos">
+              @for (filho of filhos(); track filho.nome) {
+                <app-campo [campo]="filho" [grupo]="item" [base]="caminhoDoItem(i)" />
+              }
+            </div>
+          </fieldset>
+        } @empty {
+          <p class="lista__vazia">Nenhum {{ l.item.toLowerCase() }} ainda.</p>
+        }
+        <button
+          type="button"
+          class="botao botao--secundario"
+          [id]="id()"
+          [attr.aria-describedby]="descritoPor()"
+          [attr.aria-invalid]="msg ? 'true' : null"
+          [attr.aria-disabled]="podeAdicionar() ? null : 'true'"
+          (click)="adicionar()"
+        >
+          <app-icone nome="adicionar" />
+          {{ l.adicionar }}
+        </button>
+        <p class="campo__erro" [id]="id() + '-erro'" aria-live="polite">
+          @if (msg) {
+            <app-icone nome="alerta" /> {{ msg }}
+          }
+        </p>
+      </fieldset>
+    }
+
+    @case ('radio') {
+      <fieldset
+        class="campo campo--opcoes"
+        [class.com-erro]="msg"
+        role="radiogroup"
+        [attr.aria-describedby]="descritoPor()"
+        [attr.aria-invalid]="msg ? 'true' : null"
+        [attr.aria-required]="obrigatorio() ? 'true' : null"
+      >
+        <legend class="campo__rotulo">
+          {{ c.rotulo }}
+          @if (obrigatorio()) {
+            <span class="campo__obrigatorio" aria-hidden="true">*</span>
+          }
+        </legend>
+        @if (c.ajuda) {
+          <p class="campo__ajuda" [id]="id() + '-ajuda'">{{ c.ajuda }}</p>
+        }
+        <div class="opcoes">
+          @for (op of opcoes(); track op.valor; let i = $index) {
+            <label class="opcao">
+              <input type="radio" [id]="i === 0 ? id() : id() + '-' + i" [name]="id()" [value]="op.valor" [formControl]="ctrl()" />
+              <span>{{ op.rotulo }}</span>
+            </label>
+          }
+        </div>
+        <p class="campo__erro" [id]="id() + '-erro'" aria-live="polite">
+          @if (msg) {
+            <app-icone nome="alerta" /> {{ msg }}
+          }
+        </p>
+      </fieldset>
+    }
+
+    @case ('checkbox') {
+      <div class="campo campo--marcar" [class.com-erro]="msg">
+        <label class="opcao opcao--marcar" [for]="id()">
+          <input
+            type="checkbox"
+            [id]="id()"
+            [formControl]="ctrl()"
+            [attr.aria-describedby]="descritoPor()"
+            [attr.aria-invalid]="msg ? 'true' : null"
+            [attr.aria-required]="obrigatorio() ? 'true' : null"
+          />
+          <span>
+            {{ c.rotulo }}
+            @if (obrigatorio()) {
+              <span class="campo__obrigatorio" aria-hidden="true">*</span>
+            }
+          </span>
+        </label>
+        @if (c.ajuda) {
+          <p class="campo__ajuda" [id]="id() + '-ajuda'">{{ c.ajuda }}</p>
+        }
+        <p class="campo__erro" [id]="id() + '-erro'" aria-live="polite">
+          @if (msg) {
+            <app-icone nome="alerta" /> {{ msg }}
+          }
+        </p>
+      </div>
+    }
+
+    @default {
+      <div class="campo" [class.com-erro]="msg" [class.campo--calculado]="calculado()">
+        <label class="campo__rotulo" [for]="id()">
+          {{ c.rotulo }}
+          @if (obrigatorio()) {
+            <span class="campo__obrigatorio" aria-hidden="true">*</span>
+          }
+        </label>
+        @if (c.ajuda) {
+          <p class="campo__ajuda" [id]="id() + '-ajuda'">{{ c.ajuda }}</p>
+        }
+
+        @if (c.tipo === 'select') {
+          <select
+            class="entrada"
+            [id]="id()"
+            [formControl]="ctrl()"
+            [attr.aria-describedby]="descritoPor()"
+            [attr.aria-invalid]="msg ? 'true' : null"
+            [attr.aria-required]="obrigatorio() ? 'true' : null"
+          >
+            <option value="">Escolha...</option>
+            @for (op of opcoes(); track op.valor) {
+              <option [value]="op.valor">{{ op.rotulo }}</option>
+            }
+          </select>
+        } @else if (texto().linhas) {
+          <textarea
+            class="entrada"
+            [id]="id()"
+            [attr.rows]="texto().linhas"
+            [formControl]="ctrl()"
+            [attr.placeholder]="texto().placeholder ?? null"
+            [attr.aria-describedby]="descritoPor()"
+            [attr.aria-invalid]="msg ? 'true' : null"
+            [attr.aria-required]="obrigatorio() ? 'true' : null"
+          ></textarea>
+        } @else {
+          @let n = numero();
+          <div class="entrada-com-unidade" [class.entrada-com-unidade--antes]="n?.unidade === 'R$'">
+            @if (n?.unidade) {
+              <span class="entrada__unidade" aria-hidden="true">{{ n!.unidade }}</span>
+            }
+            <input
+              class="entrada"
+              [id]="id()"
+              [type]="tipoInput()"
+              [formControl]="ctrl()"
+              [readOnly]="calculado()"
+              [attr.inputmode]="tipoInput() === 'number' ? 'decimal' : null"
+              [attr.step]="n ? n.passo : null"
+              [attr.min]="n?.min ?? data()?.min ?? null"
+              [attr.max]="n?.max ?? data()?.max ?? null"
+              [attr.placeholder]="texto().placeholder ?? null"
+              [attr.autocomplete]="texto().autocomplete ?? null"
+              [attr.aria-describedby]="descritoPor()"
+              [attr.aria-invalid]="msg ? 'true' : null"
+              [attr.aria-required]="obrigatorio() ? 'true' : null"
+            />
+          </div>
+        }
+        @if (calculado()) {
+          <p class="campo__calc" [id]="id() + '-calc'">
+            Calculado a partir de outros campos{{ numero()?.unidade ? ', em ' + numero()!.unidade : '' }}.
+          </p>
+        }
+        <p class="campo__erro" [id]="id() + '-erro'" aria-live="polite">
+          @if (msg) {
+            <app-icone nome="alerta" /> {{ msg }}
+          }
+        </p>
+      </div>
+    }
+  }
+}

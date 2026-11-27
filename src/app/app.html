@@ -1,0 +1,114 @@
+<a class="pular" href="#painel-formulario">Pular para o formulário</a>
+
+<header class="topo">
+  <div class="topo__conteudo">
+    <span class="marca">
+      <span class="marca__logo" aria-hidden="true"><app-icone nome="chaves" /></span>
+      <span class="marca__nome">Formulário por esquema</span>
+    </span>
+    <span class="topo__descricao">o JSON descreve, o Angular monta</span>
+    <span class="topo__espaco"></span>
+    @if (!guiaAberto()) {
+      <button type="button" class="botao botao--fantasma botao--pequeno" (click)="mostrarGuia(true)">
+        <app-icone nome="ajuda" />
+        Como testar
+      </button>
+    }
+    <a class="topo__autor" href="https://joaopaulo.omniahub.com.br" target="_blank" rel="noopener">por João Paulo</a>
+  </div>
+</header>
+
+<main class="palco">
+  @if (guiaAberto()) {
+    <app-guia-rapido (fechar)="mostrarGuia(false)" />
+  }
+
+  <div class="exemplos" role="group" aria-labelledby="exemplos-rotulo">
+    <span id="exemplos-rotulo" class="exemplos__rotulo">Exemplo</span>
+    @for (ex of exemplos; track ex.id) {
+      <button type="button" class="exemplos__botao" [attr.aria-pressed]="exemploId() === ex.id" (click)="escolherExemplo(ex.id)">
+        {{ ex.nome }}
+      </button>
+    }
+  </div>
+
+  @if (celular()) {
+    <div class="abas" role="tablist" aria-label="Partes da tela">
+      @for (a of abas; track a.id) {
+        <button
+          type="button"
+          role="tab"
+          class="abas__aba"
+          [id]="'aba-' + a.id"
+          [attr.aria-selected]="aba() === a.id"
+          [attr.aria-controls]="'painel-' + a.id"
+          [attr.tabindex]="aba() === a.id ? 0 : -1"
+          (click)="escolherAba(a.id)"
+          (keydown)="teclaNaAba($event)"
+        >
+          <app-icone [nome]="a.icone" />
+          {{ a.rotulo }}
+          @if (a.id === 'esquema' && !leitura().ok) {
+            <span class="abas__ponto" aria-label="com erro"></span>
+          }
+          @if (a.id === 'valor' && !valor().valido) {
+            <span class="abas__conta">{{ valor().erros }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
+
+  <div class="mesa">
+    <section
+      id="painel-esquema"
+      class="painel painel--editor"
+      [attr.role]="celular() ? 'tabpanel' : 'region'"
+      [attr.aria-labelledby]="celular() ? 'aba-esquema' : null"
+      [attr.aria-label]="celular() ? null : 'Editor do esquema'"
+      [hidden]="escondido('esquema')"
+    >
+      <app-editor-esquema
+        [texto]="texto()"
+        (textoChange)="editar($event)"
+        [leitura]="leitura()"
+        [alterado]="alterado()"
+        (restaurar)="restaurar()"
+      />
+    </section>
+
+    <div class="coluna">
+      <section
+        id="painel-formulario"
+        class="painel"
+        tabindex="-1"
+        [attr.role]="celular() ? 'tabpanel' : 'region'"
+        [attr.aria-labelledby]="celular() ? 'aba-formulario' : null"
+        [attr.aria-label]="celular() ? null : 'Formulário gerado'"
+        [hidden]="escondido('formulario')"
+      >
+        @if (!leitura().ok) {
+          <p class="aviso">
+            <app-icone nome="alerta" />
+            <span>O esquema tem erro. Este é o formulário da última versão que funcionou.</span>
+            @if (celular()) {
+              <button type="button" class="botao botao--fantasma botao--pequeno" (click)="escolherAba('esquema')">Ver o erro</button>
+            }
+          </p>
+        }
+        <app-formulario-vivo [esquema]="esquema()" [chave]="exemploId()" (mudou)="valor.set($event)" />
+      </section>
+
+      <section
+        id="painel-valor"
+        class="painel painel--valor"
+        [attr.role]="celular() ? 'tabpanel' : 'region'"
+        [attr.aria-labelledby]="celular() ? 'aba-valor' : null"
+        [attr.aria-label]="celular() ? null : 'Valor do formulário'"
+        [hidden]="escondido('valor')"
+      >
+        <app-painel-valor [valor]="valor().valor" [valido]="valor().valido" [erros]="valor().erros" />
+      </section>
+    </div>
+  </div>
+</main>

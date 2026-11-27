@@ -1,0 +1,64 @@
+@let f = form();
+@let e = esquema();
+<div class="folha">
+  <header class="folha__cabeca">
+    <h2 class="folha__titulo">{{ e.titulo }}</h2>
+    @if (e.descricao) {
+      <p class="folha__descricao">{{ e.descricao }}</p>
+    }
+    <p class="folha__legenda"><span aria-hidden="true">*</span> obrigatório</p>
+  </header>
+
+  @if (estado.enviado() && erros().length) {
+    <section class="resumo" aria-labelledby="resumo-titulo">
+      <h3 id="resumo-titulo" class="resumo__titulo">
+        <app-icone nome="alerta" />
+        {{ erros().length === 1 ? 'Um campo precisa de ajuste' : erros().length + ' campos precisam de ajuste' }}
+      </h3>
+      <ul class="resumo__lista">
+        @for (erro of erros(); track idDe(erro)) {
+          <li>
+            <a [href]="'#' + idDe(erro)" (click)="focar(erro, $event)">
+              <b>{{ erro.rotulo }}</b>: {{ erro.mensagem }}
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <form class="folha__form" [formGroup]="f" (ngSubmit)="enviar()" novalidate>
+    @for (campo of e.campos; track campo.nome) {
+      <app-campo [campo]="campo" [grupo]="f" />
+    }
+
+    <div class="folha__acoes">
+      <button type="submit" class="botao botao--primario">
+        <app-icone nome="enviar" />
+        {{ textoEnviar() }}
+      </button>
+      <button type="button" class="botao botao--fantasma" (click)="limpar()">
+        <app-icone nome="limpar" />
+        Limpar
+      </button>
+    </div>
+  </form>
+
+  @if (resultado(); as r) {
+    <section class="resultado" tabindex="-1" #caixaResultado aria-labelledby="resultado-titulo">
+      <div class="resultado__cabeca">
+        <h3 id="resultado-titulo">
+          <app-icone nome="ok" />
+          Enviado às {{ hora(r.quando) }}
+        </h3>
+        <button type="button" class="botao botao--fantasma botao--pequeno" aria-label="Fechar o resultado" (click)="resultado.set(null)">
+          <app-icone nome="fechar" />
+        </button>
+      </div>
+      <p>Num sistema de verdade, isto iria pro servidor. Campos escondidos não vão.</p>
+      <pre class="resultado__json">{{ json(r.valor) }}</pre>
+    </section>
+  }
+
+  <div class="sr-only" role="status" aria-live="polite">{{ estado.anuncio() }}</div>
+</div>
